@@ -1,0 +1,291 @@
+{% extends "base.html" %}
+
+{% block title %}Preventivo CPC{% endblock %}
+
+{% block content %}
+<div class="container">
+
+    <!-- ===== HEADER ===== -->
+    <div class="app-header">
+        <div class="logo-area">
+            <img id="logoImg" src="{{ url_for('static', filename='logo_cpc.png') }}" alt="CPC">
+            <div>
+                <h1>Preventivo CPC</h1>
+                <div class="subtitle">Carrozzeria Veicoli Industriali - Viterbo</div>
+            </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px">
+            <span id="badgeStato"></span>
+            <button class="btn btn-secondary" onclick="CPC.app.openSettings()">&#9881; Impostazioni</button>
+        </div>
+    </div>
+
+    <fieldset id="formFieldset">
+
+    <!-- ===== DATI PREVENTIVO ===== -->
+    <div class="section">
+        <div class="section-title">Dati Preventivo</div>
+        <div class="form-row">
+            <div class="form-group small">
+                <label for="numPreventivo">Preventivo N.</label>
+                <input type="number" id="numPreventivo" min="1" readonly style="background:#f0f0f0;font-weight:700">
+            </div>
+            <div class="form-group small">
+                <label for="dataPreventivo">Data</label>
+                <input type="date" id="dataPreventivo">
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== DATI CLIENTE ===== -->
+    <div class="section">
+        <div class="section-title">Dati Cliente</div>
+        <div class="form-row">
+            <div class="form-group client-search-wrapper">
+                <label for="ragioneSociale">Ragione Sociale</label>
+                <input type="text" id="ragioneSociale" placeholder="Cerca cliente o digita nuovo..." autocomplete="off">
+                <div class="autocomplete-dropdown" id="autocompleteDropdown"></div>
+            </div>
+            <div class="form-group" style="flex:0 0 auto;align-self:flex-end">
+                <button type="button" class="btn btn-primary btn-sm" id="btnNuovoCliente" onclick="CPC.clienti.nuovo()">Azzera campi</button>
+            </div>
+        </div>
+        <input type="hidden" id="clienteId" value="">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="indirizzo">Indirizzo</label>
+                <input type="text" id="indirizzo" placeholder="Via / Piazza...">
+            </div>
+            <div class="form-group small">
+                <label for="cap">CAP</label>
+                <input type="text" id="cap" placeholder="00000" maxlength="5">
+            </div>
+            <div class="form-group">
+                <label for="citta">Citt&agrave;</label>
+                <input type="text" id="citta" placeholder="Citt&agrave; (Prov)">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="piva">P.I.</label>
+                <input type="text" id="piva" placeholder="Partita IVA">
+            </div>
+            <div class="form-group">
+                <label for="cf">C.F.</label>
+                <input type="text" id="cf" placeholder="Codice Fiscale">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="telefono">Tel.</label>
+                <input type="text" id="telefono" placeholder="Telefono">
+            </div>
+            <div class="form-group">
+                <label for="emailCliente">Email</label>
+                <input type="email" id="emailCliente" placeholder="Email">
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== DATI MEZZO ===== -->
+    <div class="section">
+        <div class="section-title">Dati Mezzo</div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="tipoMezzo">Tipo Mezzo</label>
+                <input type="text" id="tipoMezzo" placeholder="Es. Iveco Daily">
+            </div>
+            <div class="form-group">
+                <label for="targaTelaio">Targa / Telaio</label>
+                <input type="text" id="targaTelaio" placeholder="Targa o numero telaio">
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== LAVORAZIONI ===== -->
+    <div class="section">
+        <div class="section-title">Lavorazioni</div>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width:26%">Descrizione</th>
+                        <th style="width:15%;text-align:center">Sostituz.</th>
+                        <th style="width:15%;text-align:center">Riparaz.</th>
+                        <th style="width:15%;text-align:center">Vernicit.</th>
+                        <th style="width:15%;text-align:center">Sabbiatura</th>
+                        <th style="width:10%;text-align:right">Importo &euro;</th>
+                        <th style="width:4%"></th>
+                    </tr>
+                </thead>
+                <tbody id="bodyLavorazioni"></tbody>
+            </table>
+        </div>
+        <button type="button" class="btn btn-add" onclick="CPC.app.addLavorazione()">+ Aggiungi lavorazione</button>
+    </div>
+
+    <!-- ===== RICAMBI E MATERIALI ===== -->
+    <div class="section">
+        <div class="section-title">Ricambi e Materiali</div>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width:7%;text-align:center">Q.t&agrave;</th>
+                        <th style="width:24%">Descrizione</th>
+                        <th style="width:16%">Tipo</th>
+                        <th style="width:11%">Nuovo/Usato</th>
+                        <th style="width:13%;text-align:right">Costo Unit.</th>
+                        <th style="width:9%;text-align:center">Sc. %</th>
+                        <th style="width:13%;text-align:right">Importo &euro;</th>
+                        <th style="width:7%"></th>
+                    </tr>
+                </thead>
+                <tbody id="bodyRicambi"></tbody>
+            </table>
+        </div>
+        <button type="button" class="btn btn-add" onclick="CPC.app.addRicambio()">+ Aggiungi ricambio / materiale</button>
+    </div>
+
+    <!-- ===== RIEPILOGO ===== -->
+    <div class="section">
+        <div class="section-title">Riepilogo</div>
+        <div class="riepilogo">
+            <div class="riepilogo-row">
+                <span class="riepilogo-label">Lavorazioni</span>
+                <span class="riepilogo-value" id="totLavorazioni">&euro; 0,00</span>
+            </div>
+            <div class="riepilogo-row">
+                <span class="riepilogo-label">Ricambi</span>
+                <span class="riepilogo-value" id="totRicambi">&euro; 0,00</span>
+            </div>
+            <div class="riepilogo-row">
+                <span class="riepilogo-label">Materiali</span>
+                <span class="riepilogo-value" id="totMateriali">&euro; 0,00</span>
+            </div>
+            <div class="riepilogo-row" style="border-top:2px solid #1a3a6b">
+                <span class="riepilogo-label">Imponibile</span>
+                <span class="riepilogo-value" id="totImponibile">&euro; 0,00</span>
+            </div>
+            <div class="riepilogo-row">
+                <span class="riepilogo-label">Smaltimento (<span id="lblSmaltPerc">4</span>%)</span>
+                <span class="riepilogo-value" id="totSmaltimento">&euro; 0,00</span>
+            </div>
+            <div class="riepilogo-row">
+                <span class="riepilogo-label">IVA (<span id="lblIvaPerc">22</span>%)</span>
+                <span class="riepilogo-value" id="totIva">&euro; 0,00</span>
+            </div>
+            <div class="riepilogo-row total">
+                <span>TOTALE</span>
+                <span id="totTotale">&euro; 0,00</span>
+            </div>
+        </div>
+    </div>
+
+    </fieldset>
+
+    <!-- ===== ACTIONS ===== -->
+    <div class="actions" id="actionsBar">
+        <button class="btn btn-secondary" onclick="CPC.preventivi.nuovo()">Nuovo Preventivo</button>
+        <button class="btn btn-primary" id="btnSalvaBozza" onclick="CPC.preventivi.salva()">Salva Bozza</button>
+        <button class="btn btn-success btn-generate" id="btnInvia" onclick="CPC.preventivi.inviaEmail()">&#128232; Genera PDF e Invia</button>
+        <button class="btn btn-warning" id="btnApprova" onclick="CPC.preventivi.approva()" style="display:none">&#10004; Approva</button>
+    </div>
+</div>
+
+<!-- ===== MODAL IMPOSTAZIONI ===== -->
+<div class="modal-overlay" id="modalSettings" onclick="if(event.target===this)CPC.app.closeSettings()">
+    <div class="modal">
+        <h2>Impostazioni</h2>
+
+        <h3>Tariffe Orarie (&euro;/h)</h3>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="tariffaSostituzione">Sostituzione</label>
+                <input type="number" id="tariffaSostituzione" step="0.01" min="0">
+            </div>
+            <div class="form-group">
+                <label for="tariffaRiparazione">Riparazione</label>
+                <input type="number" id="tariffaRiparazione" step="0.01" min="0">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="tariffaVerniciatura">Verniciatura</label>
+                <input type="number" id="tariffaVerniciatura" step="0.01" min="0">
+            </div>
+            <div class="form-group">
+                <label for="tariffaSabbiatura">Sabbiatura</label>
+                <input type="number" id="tariffaSabbiatura" step="0.01" min="0">
+            </div>
+        </div>
+
+        <h3>Parametri di Calcolo</h3>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="percSmaltimento">Smaltimento %</label>
+                <input type="number" id="percSmaltimento" step="0.1" min="0" max="100">
+            </div>
+            <div class="form-group">
+                <label for="maxSmaltimento">Tetto Max Smaltimento (&euro;)</label>
+                <input type="number" id="maxSmaltimento" step="1" min="0">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="aliquotaIva">Aliquota IVA %</label>
+                <input type="number" id="aliquotaIva" step="0.1" min="0" max="100">
+            </div>
+        </div>
+
+        <h3>Configurazione Email</h3>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="smtpHost">Host SMTP</label>
+                <input type="text" id="smtpHost" placeholder="smtp.gmail.com">
+            </div>
+            <div class="form-group small">
+                <label for="smtpPort">Porta</label>
+                <input type="number" id="smtpPort" placeholder="587">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="smtpUser">Utente SMTP</label>
+                <input type="text" id="smtpUser" placeholder="email@example.com">
+            </div>
+            <div class="form-group">
+                <label for="smtpPassword">Password SMTP</label>
+                <input type="password" id="smtpPassword" placeholder="App password">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="smtpFrom">Email Mittente</label>
+                <input type="text" id="smtpFrom" placeholder="email@example.com">
+            </div>
+            <div class="form-group">
+                <label for="adminEmail">Email Amministrazione</label>
+                <input type="text" id="adminEmail" placeholder="admin@example.com">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group" style="flex:0 0 auto">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="CPC.app.testEmail()">Test Connessione SMTP</button>
+            </div>
+        </div>
+
+        <div class="modal-actions">
+            <button class="btn btn-secondary" onclick="CPC.app.closeSettings()">Annulla</button>
+            <button class="btn btn-primary" onclick="CPC.app.saveSettings()">Salva Impostazioni</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/pdf.js') }}"></script>
+<script src="{{ url_for('static', filename='js/clienti.js') }}"></script>
+<script src="{{ url_for('static', filename='js/preventivi.js') }}"></script>
+<script>document.addEventListener('DOMContentLoaded', CPC.app.init);</script>
+{% endblock %}

@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}Storico Preventivi - CPC{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="app-header">
+        <div class="logo-area">
+            <img src="{{ url_for('static', filename='logo_cpc.png') }}" alt="CPC" style="height:40px">
+            <div>
+                <h1>Storico Preventivi</h1>
+            </div>
+        </div>
+        <div>
+            <a href="/" class="btn btn-primary">+ Nuovo Preventivo</a>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="storico-filters">
+            <div class="form-group" style="flex:0 0 200px">
+                <label for="filtroStato">Stato</label>
+                <select id="filtroStato" onchange="caricaStorico()">
+                    <option value="">Tutti</option>
+                    <option value="bozza">Bozza</option>
+                    <option value="inviato">Inviato</option>
+                    <option value="da_fatturare">Da Fatturare</option>
+                </select>
+            </div>
+            <div class="form-group" style="flex:0 0 250px">
+                <label for="filtroCliente">Cerca cliente</label>
+                <input type="text" id="filtroCliente" placeholder="Filtra per cliente..." oninput="filtraTabella()">
+            </div>
+            <div class="form-group" style="flex:0 0 auto;align-self:flex-end">
+                <button class="btn btn-secondary btn-sm" onclick="caricaStorico()">&#8635; Aggiorna</button>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <table class="storico-table">
+                <thead>
+                    <tr>
+                        <th style="width:8%">N.</th>
+                        <th style="width:10%">Data</th>
+                        <th style="width:25%">Cliente</th>
+                        <th style="width:15%">Mezzo</th>
+                        <th style="width:12%;text-align:right">Totale</th>
+                        <th style="width:12%;text-align:center">Stato</th>
+                        <th style="width:18%;text-align:center">Azioni</th>
+                    </tr>
+                </thead>
+                <tbody id="bodyStorico">
+                </tbody>
+            </table>
+        </div>
+        <div class="storico-empty" id="storicoEmpty" style="display:none">
+            Nessun preventivo trovato.
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+var tuttiPreventivi = [];
+var fmtNum = function(n) { return CPC.app.fmtNum(parseFloat(n || 0)); };
+var fmtDateIT = CPC.app.fmtDateIT;
+var escHtml = CPC.app.escHtml;
+
+function badgeHtml(stato) {
+    var labels = { bozza: 'Bozza', inviato: 'Inviato', da_fatturare: 'Da Fatturare' };
+    return '<span class="badge badge-' + stato + '">' + (labels[stato] || stato) + '</span>';
+}
+
+async function caricaStorico() {
+    var stato = document.getElementById('filtroStato').value;
+    var url = '/api/preventivi';
+    if (stato) url += '?stato=' + stato;
+
+    try {
+        var resp = await fetch(url);
+        tuttiPreventivi = await resp.json();
+        renderTabella(tuttiPreventivi);
+    } catch(e) {
+        document.getElementById('bodyStorico').innerHTML = '';
+        document.getElementById('storicoEmpty').style.display = 'block';
+    }
+}
+
+function filtraTabella() {
+    var q = document.getElementById('filtroCliente').value.toLowerCase().trim();
+    if (!q) {
+        renderTabella(tuttiPreventivi);
+        return;
+    }
+    var filtrati = tuttiPreventivi.filter(function(p) {
+        return (p.cliente_nome || '').toLowerCase().indexOf(q) >= 0;
+    });
+    renderTabella(filtrati);
+}
+
+function renderTabella(lista) {
+    var tbody = document.getElementById('bodyStorico');
+    var empty = document.getElementById('storicoEmpty');
+
+    if (lista.length === 0) {
+        tbody.innerHTML = '';
+        empty.style.display = 'block';
+        return;
+    }
+
+    empty.style.display = 'none';
+    tbody.innerHTML = lista.map(function(p) {
+        var azioni = '<a href="/?id=' + p.id + '" class="btn btn-primary btn-sm">Apri</a> ';
+        if (p.pdf_filename) {
+            azioni += '<button class="btn btn-secondary btn-sm" onclick="scaricaPDF(' + p.id + ')">PDF</button> ';
+        }
+        if (p.stato === 'bozza') {
+            azioni += '<button class="btn btn-danger btn-sm" onclick="eliminaPrev(' + p.id + ')">Elimina</button>';
+        }
+        return '<tr>' +
+            '<td>' + p.numero + '</td>' +
+            '<td>' + fmtDateIT(p.data) + '</td>' +
+            '<td>' + escHtml(p.cliente_nome || '-') + '</td>' +
+            '<td>' + escHtml(p.tipo_mezzo || '') + '</td>' +
+            '<td style="text-align:right">&euro; ' + fmtNum(p.totale) + '</td>' +
+            '<td style="text-align:center">' + badgeHtml(p.stato) + '</td>' +
+            '<td class="actions-cell" style="text-align:center">' + azioni + '</td>' +
+            '</tr>';
+    }).join('');
+}
+
+function scaricaPDF(id) {
+    window.open('/api/preventivi/' + id + '/pdf', '_blank');
+}
+
+async function eliminaPrev(id) {
+    if (!confirm('Eliminare il preventivo?')) return;
+    try {
+        var resp = await fetch('/api/preventivi/' + id, { method: 'DELETE' });
+        if (resp.ok) {
+            CPC.app.showToast('Preventivo eliminato');
+            caricaStorico();
+        } else {
+            var data = await resp.json();
+            CPC.app.showToast(data.error || 'Errore', true);
+        }
+    } catch(e) {
+        CPC.app.showToast('Errore: ' + e.message, true);
+    }
+}
+
+document.addEventListener('DOMContentLoaded', caricaStorico);
+</script>
+{% endblock %}
